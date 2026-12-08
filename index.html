@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TeNuMe-TV — TV abierta mexicana</title>
+<meta name="description" content="TeNuMe-TV: mosaico de canales de TV abierta mexicana en vivo.">
+<meta name="theme-color" content="#0B0F19">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#0B0F19; --bg2:#0E1422; --card:#1E2433; --line:#2D3548;
+  --txt:#F3F4F6; --mut:#9CA3AF; --acc:#00C853; --live:#00C853; --rec:#E50914;
+  --r:16px; --gap:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{
+  background:radial-gradient(1200px 600px at 50% -10%,#16203A 0%,var(--bg) 55%) fixed,var(--bg);
+  color:var(--txt); font:400 15px/1.3 Inter,"Plus Jakarta Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-tap-highlight-color:transparent; overscroll-behavior:none;
+}
+/* ---------- header ---------- */
+header{
+  position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px;
+  padding:12px 16px calc(10px + env(safe-area-inset-top)) 16px;
+  background:rgba(11,15,25,.82); backdrop-filter:blur(14px); border-bottom:1px solid rgba(45,53,72,.7);
+  flex-wrap:wrap;
+}
+.brand{display:flex; align-items:center; gap:9px; min-width:0}
+.mark{
+  width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex:0 0 auto;
+  background:linear-gradient(145deg,#00C853,#009e42); color:#04150a; font:800 15px/1 Inter,sans-serif; letter-spacing:-.5px;
+}
+h1{margin:0; font-size:17px; font-weight:800; letter-spacing:-.2px; white-space:nowrap}
+h1 span{color:var(--mut); font-weight:600; font-size:12px; letter-spacing:.4px; margin-left:6px; text-transform:uppercase}
+.hspace{flex:1 1 auto}
+.tools{display:flex; align-items:center; gap:8px; margin-left:auto}
+.iconbtn{
+  width:38px; height:38px; border-radius:11px; display:grid; place-items:center; cursor:pointer;
+  background:#141B2B; border:1px solid var(--line); color:var(--txt);
+}
+.iconbtn:hover{border-color:#3d4761; background:#182135}
+.iconbtn:focus-visible,.chip:focus-visible,.card:focus-visible{outline:2px solid var(--acc); outline-offset:2px}
+.iconbtn svg{width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+#q{
+  width:0; opacity:0; padding:0; border:0; border-radius:11px; background:#141B2B; color:var(--txt);
+  transition:width .18s ease, opacity .18s ease, padding .18s ease; font:inherit; font-size:14px;
+}
+#q.open{width:190px; opacity:1; padding:9px 12px; border:1px solid var(--line)}
+#q::placeholder{color:#6B7A93}
+/* ---------- filtros ---------- */
+nav.filters{display:flex; gap:8px; width:100%; padding:0; overflow-x:auto; scrollbar-width:none}
+nav.filters::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto; border:1px solid var(--line); background:#141B2B; color:var(--mut);
+  padding:8px 14px; border-radius:999px; font:600 13px/1 Inter,sans-serif; cursor:pointer; white-space:nowrap;
+}
+.chip:hover{color:var(--txt); border-color:#3d4761}
+.chip[aria-pressed="true"]{background:rgba(0,200,83,.12); color:#7CFFB2; border-color:rgba(0,200,83,.55)}
+/* ---------- mosaico ---------- */
+main{padding:6px 16px calc(24px + env(safe-area-inset-bottom))}
+.meta{display:flex; align-items:center; gap:10px; color:var(--mut); font-size:12px; padding:2px 2px 10px}
+.meta b{color:var(--txt); font-weight:700}
+#grid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--gap)}
+.card{
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  aspect-ratio:1/1; padding:26px 8px 10px; cursor:pointer; text-align:center;
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+  transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease;
+  transform-origin:center; will-change:transform; overflow:hidden;
+}
+.card:hover{background:#222A3C; border-color:#3b4760}
+.card.sel{transform:scale(1.05); border-color:var(--acc); box-shadow:0 0 0 2px rgba(0,200,83,.35),0 10px 26px rgba(0,0,0,.45); z-index:3}
+.card .num{
+  position:absolute; top:9px; left:11px; font:600 11px/1 Inter,sans-serif; color:var(--mut); opacity:.7;
+  font-variant-numeric:tabular-nums;
+}
+.card .live{
+  position:absolute; top:11px; right:11px; width:8px; height:8px; border-radius:50%;
+  background:var(--live); box-shadow:0 0 0 3px rgba(0,200,83,.18); animation:pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.card .logo{flex:1 1 0%; display:grid; place-items:center; width:100%; min-height:0; overflow:hidden}
+.card .logo img{width:auto; height:auto; max-width:72%; max-height:100%; object-fit:contain; display:block}
+.card .logo.glow{padding:6px; border-radius:12px; background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
+.card .logo.glow img{filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
+.card .logo.plate{flex:0 0 auto; width:84%; height:54%; padding:6px 8px; align-self:center;
+  background:#F5F7FA; border-radius:12px; box-shadow:0 0 0 1px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.3)}
+.card .logo.plate img{width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain}
+.card .mono{font:800 22px/1 Inter,sans-serif; color:#c9d4e8; letter-spacing:-.5px}
+.card .name{
+  position:relative; z-index:2; flex:0 0 auto; width:100%; font-weight:700; font-size:13px; line-height:1.15; color:var(--txt);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.card .sub{font-size:11px; color:var(--mut); width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.empty{padding:26px 4px; color:var(--mut); font-size:14px}
+/* ---------- reproductor ---------- */
+.ov{position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:16px; background:rgba(4,7,13,.82); backdrop-filter:blur(6px)}
+.ov[hidden]{display:none}
+.ovbox{
+  width:min(1100px,100%); background:#0E1422; border:1px solid var(--line); border-radius:18px; overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);
+}
+.ovhead{display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line)}
+.ovhead .t{font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ovhead .n{font-size:12px; color:var(--mut); font-variant-numeric:tabular-nums}
+.ovhead .q{font:700 11px/1 Inter,sans-serif; color:#8CFFBC; background:rgba(0,200,83,.12);
+  border:1px solid rgba(0,200,83,.4); border-radius:999px; padding:4px 8px; white-space:nowrap}
+.ovhead .q:empty{display:none}
+.pill{display:inline-flex; align-items:center; gap:6px; background:rgba(229,9,20,.14); color:#FF6B6B; border:1px solid rgba(229,9,20,.45); border-radius:999px; padding:4px 9px; font:700 11px/1 Inter,sans-serif; letter-spacing:.6px}
+.pill i{width:6px; height:6px; border-radius:50%; background:var(--rec); animation:pulse 1.6s infinite}
+.stage{position:relative; background:#000; aspect-ratio:16/9; display:grid; place-items:center}
+.ovbox:fullscreen{position:fixed; inset:0; width:auto; height:auto; max-width:none; border:0; border-radius:0;
+  display:flex; flex-direction:column; background:#000}
+.ovbox:fullscreen .stage{flex:1 1 auto; aspect-ratio:auto; width:100%; min-height:0}
+.ovbox:fullscreen .ovhead,.ovbox:fullscreen .ovfoot{flex:0 0 auto; background:#0E1422}
+.ovbox:-webkit-full-screen{width:100vw; height:100vh; border-radius:0; display:flex; flex-direction:column}
+
+video:fullscreen{object-fit:contain; background:#000; width:100%; height:100%}
+
+/* modo inmersivo propio: video a pantalla completa, sin cabecera ni pie */
+.ov.inmersivo{padding:0; background:#000}
+.ov.inmersivo .ovbox{position:fixed; inset:0; padding:0; max-width:none; border:0; border-radius:0;
+  display:block; background:#000}
+.ov.inmersivo .ovhead,.ov.inmersivo .ovfoot{display:none}
+.ov.inmersivo .stage{position:fixed; inset:0; aspect-ratio:auto; width:100%; height:100%}
+/* botón "volver al mosaico" (dos líneas) */
+#btnVolver{position:fixed; top:8px; right:10px; z-index:9; display:none; padding:5px 6px;
+  border:0; border-radius:9px; background:rgba(4,7,13,.32); color:#fff; cursor:pointer; line-height:0;
+  opacity:0; transition:opacity .25s; pointer-events:none}
+#btnVolver svg{width:15px; height:15px; stroke:#fff; fill:none; stroke-width:2.6; stroke-linecap:round}
+.ov.inmersivo #btnVolver{display:block}
+#btnVolver.visible{opacity:1; pointer-events:auto}
+.ov.inmersivo video{object-fit:contain!important; width:100%; height:100%; background:#000}
+
+.stage video{width:100%; height:100%; object-fit:contain; background:#000}
+.msg{position:absolute; inset:0; display:grid; place-content:center; gap:10px; justify-items:center; text-align:center; padding:20px; background:rgba(4,7,13,.72)}
+.msg[hidden]{display:none}
+.msg p{margin:0; color:var(--mut); font-size:14px; max-width:42ch}
+.msg .big{color:var(--txt); font-weight:700; font-size:16px}
+.ovfoot{display:flex; gap:8px; justify-content:flex-end; padding:10px 14px; border-top:1px solid var(--line); flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line); background:#141B2B; color:var(--txt); border-radius:11px; padding:9px 14px;
+  font:600 13px/1 Inter,sans-serif; cursor:pointer;
+}
+.btn:hover{border-color:#3d4761}
+.btn.ok{background:rgba(0,200,83,.14); border-color:rgba(0,200,83,.5); color:#8CFFBC}
+.spin{width:26px; height:26px; border-radius:50%; border:3px solid rgba(255,255,255,.15); border-top-color:var(--acc); animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ---------- TV / pantallas grandes ---------- */
+@media (min-width:900px){
+  :root{--gap:16px}
+  header{padding:14px 28px 10px}
+  nav.filters{width:auto; flex:1 1 auto; padding:0; margin-left:6px}
+  main{padding:8px 28px 32px}
+  .card{--r:16px}
+  .card .name{font-size:15px}
+  h1{font-size:19px}
+}
+/* TV: 4x4 completo en pantalla, tarjetas 4:3 centradas */
+@media (min-width:1200px){
+  #grid{max-width:1160px; margin:0 auto}
+  .card{aspect-ratio:auto; height:clamp(130px,calc((100vh - 200px)/4 - 12px),260px); overflow:hidden}
+  .card .logo{overflow:hidden}
+  .card .logo img{max-width:62%; max-height:66%}
+}
+@media (min-width:1280px){
+  .card .name{font-size:18px}
+  .card .num{font-size:12px}
+  .card{padding-top:30px}
+  h1{font-size:22px}
+  h1 span{font-size:13px}
+  .chip{font-size:14px; padding:9px 16px}
+}
+/* Pantallas muy angostas: 4 columnas se mantienen (mosaico), solo se ajusta el texto */
+@media (max-width:480px){
+  .card{padding:22px 5px 8px; gap:6px}
+  .card .name{font-size:10.5px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2;
+    -webkit-box-orient:vertical; line-height:1.12; overflow:hidden}
+  .card .sub{display:none}
+  .card .num{font-size:10px; top:7px; left:8px}
+  .card .live{top:9px; right:9px; width:7px; height:7px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark" aria-hidden="true">TM</div>
+    <h1>TeNuMe-TV<span>TV abierta</span></h1>
+  </div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Buscar canal…" aria-label="Buscar canal" autocomplete="off">
+    <button class="iconbtn" id="btnQ" type="button" aria-label="Buscar" title="Buscar (tecla /)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    </button>
+  </div>
+  <nav class="filters" id="filters" aria-label="Filtros por categoría"></nav>
+</header>
+<main>
+  <div class="meta"><span><b id="count">0</b> canales</span><span>·</span><span id="scope">Todos</span></div>
+  <div id="grid" role="grid" aria-label="Mosaico de canales"></div>
+  <div class="empty" id="empty" hidden>Sin canales para este filtro.</div>
+</main>
+
+<div class="ov" id="player" hidden role="dialog" aria-modal="true" aria-labelledby="pname">
+  <button id="btnVolver" type="button" aria-label="Volver al mosaico de canales">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M10 4h10v10"/></svg>
+  </button>
+  <div class="ovbox">
+    <div class="ovhead">
+      <span class="t" id="pname">Canal</span>
+      <span class="n" id="pnum"></span>
+      <span class="q" id="pq" hidden></span>
+      <span class="pill" style="margin-left:auto"><i></i>EN VIVO</span>
+      <button class="iconbtn" id="btnClose" type="button" aria-label="Cerrar reproductor" title="Cerrar (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="stage">
+      <video id="video" playsinline controls autoplay></video>
+      <div class="msg" id="msg" hidden>
+        <div class="spin" id="spin"></div>
+        <p class="big" id="msgTitle">Cargando señal…</p>
+        <p id="msgText">Conectando con el canal.</p>
+      </div>
+    </div>
+    <div class="ovfoot">
+      <button class="btn ok" id="btnRetry" type="button" hidden>Reintentar</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/hls.light.min.js"></script>
+<script>
+/* ============================================================
+   TeNuMe-TV — mosaico de TV abierta mexicana (datos curados)
+   ============================================================ */
+const CHANNELS = [
+  {id:"estrellas", name:"Las Estrellas", num:"2.1",  cat:"Nacionales", logo:"logos/estrellas.png",  stream:"https://channel01-onlymex.akamaized.net/hls/live/2022749/event01/index.m3u8"},
+  {id:"aztecauno", name:"Azteca Uno",   num:"1.1",  cat:"Nacionales", logo:"logos/aztecauno.png",  stream:"https://azt-oo.otteravision.com/out/v1/da53d7d388be437e92bf8f464018eb48/index.m3u8"},
+  {id:"canal5",    name:"Canal 5",      num:"5.1",  cat:"Nacionales", logo:"logos/canal5.png",     stream:"https://video0.rogohosting.com:19360/tvcozumel/tvcozumel.m3u8",
+   alts:["http://45.189.151.7:8000/play/a05s","http://45.181.87.106/CANAL5HD/index.m3u8"], plate:true},
+  {id:"azteca7",   name:"Azteca 7",     num:"7.1",  cat:"Nacionales", logo:"logos/azteca7.png",    stream:"http://187.245.231.226:8000/play/a0uz/index.m3u8"},
+  {id:"imagen",    name:"Imagen TV",    num:"3.1",  cat:"Nacionales", logo:"logos/imagen.png",     stream:"https://igd-it-runtime.otteravision.com/igd/it/it.m3u8"},
+  {id:"once",      name:"Canal Once",   num:"11.1", cat:"Nacionales", logo:"logos/once.png",       stream:"https://vivo.canaloncelive.tv/securepkgr3/oncemexico/playlist.m3u8", plate:true},
+  {id:"canal22",   name:"Canal 22",     num:"22.1", cat:"Nacionales", logo:"logos/canal22.png",    stream:"https://5fc584f3f19c9.streamlock.net/canal22/smil:canal22.smil/playlist.m3u8", plate:true},
+  {id:"mexiquense",name:"Mexiquense TV",num:"34.1", cat:"Nacionales", logo:"logos/mexiquense.png", stream:"https://5e50264bd6766.streamlock.net/mexiquense/videomexiquense/playlist.m3u8", plate:true},
+  {id:"canal44",   name:"Canal 44",     num:"44.1", cat:"Nacionales", logo:"logos/canal44.png",    stream:"https://5e50264bd6766.streamlock.net/canal442/videocanal442/playlist.m3u8", plate:true},
+  {id:"adn40",     name:"ADN 40",       num:"40.1", cat:"Noticias",   logo:"logos/adn40.png",      stream:"https://mdstrm.com/live-stream-playlist/60b578b060947317de7b57ac.m3u8", plate:true},
+  {id:"milenio",   name:"Milenio",      num:"6.1",  cat:"Noticias",   logo:"logos/milenio.png",    stream:"https://mdstrm.com/live-stream-playlist/610178c7db32a4112d994650.m3u8"},
+  {id:"fox",       name:"FOX Sports",   num:"58.1", cat:"Deportes",   logo:"logos/fox.png",        stream:"http://186.33.57.100:8000/play/a1t9/index.m3u8"},
+  {id:"itv",       name:"ITV Deportes", num:"7.2",  cat:"Deportes",   logo:"logos/itv.png",        stream:"https://thm-it-roku.otteravision.com/thm/it/it.m3u8", plate:true},
+  {id:"chavo",     name:"El Chavo TV",  num:"14.1", cat:"Infantiles", logo:"logos/chavo.png",      stream:"https://183.giatvcdn.com/giatvplayout7/giatv-211465/playlist.m3u8"},
+  {id:"nickjr",    name:"Nick Jr.",     num:"12.2", cat:"Infantiles", logo:"logos/nickjr.png",     stream:"https://streaming.onnethn.com/NICK_JR/playlist.m3u8"},
+  {id:"bitme",     name:"bitMe",        num:"4.2",  cat:"Infantiles", logo:"logos/bitme.png",      stream:"https://cablered.iptvperu.tv:1936/cablered/bitme-srt_new/playlist.m3u8", plate:true},
+  {id:"artflix",     name:"ARTFLIX Cine Clásico",num:"501",cat:"Cine",logo:"logos/artflix.png",stream:"https://amogonetworx-artflix-1-nl.samsung.wurl.tv/playlist.m3u8"},
+  {id:"cine24",      name:"Cine 24/7",num:"502",cat:"Cine",logo:"logos/cine24.png",stream:"https://d1j2u714xk898n.cloudfront.net/scheduler/scheduleMaster/145.m3u8"},
+  {id:"runtime",    name:"Runtime Cine",        num:"503",cat:"Cine",logo:"",                      stream:"https://run-rt-uh-roku.otteravision.com/run/rt_uh/rt_uh.m3u8"},
+  {id:"dw",         name:"DW Español",          num:"61.1",cat:"Noticias",logo:"logos/dw.png",      stream:"https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8", plate:true},
+  {id:"euronews",   name:"Euronews Español",    num:"62.1",cat:"Noticias",logo:"logos/euronews.png",stream:"https://cdn-euronews.akamaized.net/live/eds/euronews-es/25053/index.m3u8",
+   alts:["https://dash4.antik.sk/live/test_euronews/playlist.m3u8"], plate:true}
+];
+const CATS = ["Todos","Nacionales","Noticias","Deportes","Cine","Infantiles"];
+const LS = "temenu_tv_v1";
+const COLS = 4;
+
+let st = loadState();
+function loadState(){
+  try{ const r=JSON.parse(localStorage.getItem(LS))||{}; return {
+    filtro: CATS.includes(r.filtro)?r.filtro:"Todos", q: typeof r.q==="string"?r.q:"", sel:0
+  };}catch(e){ return {filtro:"Todos", q:"", sel:0}; }
+}
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({filtro:st.filtro,q:st.q})); }catch(e){} }
+
+const $ = (s)=>document.querySelector(s);
+const grid = $("#grid"), empty = $("#empty"), filters = $("#filters");
+const q = $("#q"), countEl = $("#count"), scopeEl = $("#scope");
+const player = $("#player"), video = $("#video"), msg = $("#msg");
+const msgTitle = $("#msgTitle"), msgText = $("#msgText"), spin = $("#spin"), btnRetry = $("#btnRetry");
+
+/* ---------- datos visibles ---------- */
+function visibles(){
+  const qq = st.q.trim().toLowerCase();
+  return CHANNELS.filter(c=>{
+    if(st.filtro!=="Todos" && c.cat!==st.filtro) return false;
+    if(!qq) return true;
+    return (c.name+" "+c.num+" "+c.cat).toLowerCase().includes(qq);
+  });
+}
+
+/* ---------- filtros ---------- */
+function renderFilters(){
+  filters.replaceChildren();
+  CATS.forEach(cat=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="chip"; b.textContent=cat;
+    b.dataset.cat=cat;
+    b.setAttribute("aria-pressed", String(st.filtro===cat));
+    b.addEventListener("click",()=>{ st.filtro=cat; st.sel=0; save(); render(); });
+    filters.append(b);
+  });
+}
+
+/* ---------- mosaico ---------- */
+function cardEl(c, i, list){
+  const el=document.createElement("button");
+  el.type="button";
+  el.className="card"+(i===st.sel?" sel":"");
+  el.dataset.id=c.id;
+  el.setAttribute("role","gridcell");
+  el.setAttribute("aria-label", c.name+", canal "+c.num+", "+c.cat);
+  el.tabIndex = i===st.sel ? 0 : -1;
+
+  const num=document.createElement("span"); num.className="num"; num.textContent=c.num;
+  const live=document.createElement("span"); live.className="live"; live.title="En vivo";
+  const box=document.createElement("div"); box.className="logo"+(c.plate?" plate":(c.glow?" glow":""));
+  const mono=()=>box.replaceChildren(Object.assign(document.createElement("span"),{className:"mono",textContent:c.name.slice(0,2).toUpperCase()}));
+  if(c.logo){
+    const img=document.createElement("img");
+    img.src=c.logo; img.alt=""; img.loading="lazy"; img.decoding="async";
+    img.addEventListener("error",mono);
+    box.append(img);
+  } else mono();
+
+  const name=document.createElement("span"); name.className="name"; name.textContent=c.name;
+  const sub=document.createElement("span"); sub.className="sub"; sub.textContent=c.cat;
+
+  el.append(num,live,box,name,sub);
+  el.addEventListener("click",()=>{ st.sel=i; openPlayer(c); });
+  el.addEventListener("focus",()=>{ st.sel=i; });
+  el.addEventListener("mouseenter",()=>{ st.sel=i; marcarSel(); });
+  return el;
+}
+function marcarSel(){
+  const cards=[...grid.children];
+  cards.forEach((el,i)=>{
+    const on = i===st.sel;
+    el.classList.toggle("sel",on);
+    el.tabIndex = on?0:-1;
+  });
+}
+function render(){
+  const list=visibles();
+  if(st.sel>=list.length) st.sel=Math.max(0,list.length-1);
+  grid.replaceChildren();
+  list.forEach((c,i)=>grid.append(cardEl(c,i,list)));
+  countEl.textContent=String(list.length);
+  scopeEl.textContent = st.filtro + (st.q.trim()?` · “${st.q.trim()}”`:"");
+  empty.hidden = list.length>0;
+  renderFilters();
+  if(list.length && document.activeElement && document.activeElement.classList.contains("card")){
+    grid.children[st.sel].focus({preventScroll:true});
+  }
+}
+
+/* ---------- navegación (teclado / control remoto) ---------- */
+function move(dCols, dRows){
+  const list=visibles();
+  const max=list.length-1;
+  if(max<0) return;
+  let i=st.sel + dCols + dRows*COLS;
+  if(i<0) i=0;
+  if(i>max){
+    /* fila incompleta al bajar: ir al último de la última fila */
+    if(dRows>0) i = (Math.floor(st.sel/COLS)+1)*COLS <= max ? (Math.floor(st.sel/COLS)+1)*COLS : max;
+    else i = max;
+  }
+  st.sel=Math.min(i,max);
+  marcarSel();
+  grid.children[st.sel].focus({preventScroll:false});
+  if(grid.children[st.sel].scrollIntoView) grid.children[st.sel].scrollIntoView({block:"nearest"});
+}
+document.addEventListener("keydown",e=>{
+  if(!player.hidden) return;
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"){ if(e.key==="Escape"){ q.blur(); q.classList.remove("open"); } return; }
+  switch(e.key){
+    case "ArrowRight": e.preventDefault(); move(1,0); break;
+    case "ArrowLeft":  e.preventDefault(); move(-1,0); break;
+    case "ArrowDown":  e.preventDefault(); move(0,1); break;
+    case "ArrowUp":    e.preventDefault(); move(0,-1); break;
+    case "Home":       e.preventDefault(); st.sel=0; marcarSel(); grid.children[0].focus(); break;
+    case "End":        e.preventDefault(); st.sel=Math.max(0,visibles().length-1); marcarSel(); grid.children[st.sel].focus(); break;
+    case "Enter": case " ":
+      if(document.activeElement.classList.contains("card")){ e.preventDefault(); openPlayer(visibles()[st.sel]); }
+      break;
+    case "/": e.preventDefault(); abrirBusqueda(); break;
+  }
+});
+
+/* ---------- búsqueda ---------- */
+function abrirBusqueda(){ q.classList.add("open"); q.focus(); q.select(); }
+$("#btnQ").addEventListener("click",()=>{ if(q.classList.contains("open") && !q.value){ q.classList.remove("open"); } else abrirBusqueda(); });
+q.value = st.q;
+q.addEventListener("input",()=>{ st.q=q.value; st.sel=0; save(); render(); });
+q.addEventListener("keydown",e=>{ if(e.key==="Escape"){ q.classList.remove("open"); grid.children[st.sel]?.focus(); } });
+
+/* ---------- reproductor ---------- */
+let hls=null, actual=null;
+function setMsg(title, text, spinOn, retry){
+  msg.hidden=false; msgTitle.textContent=title; msgText.textContent=text;
+  spin.hidden=!spinOn; btnRetry.hidden=!retry;
+}
+function openPlayer(c){
+  actual=c;
+  $("#pname").textContent=c.name;
+  $("#pnum").textContent="canal "+c.num;
+  const pq=$("#pq"); pq.hidden=true; pq.textContent="";
+  player.hidden=false;
+  try{ if(window.TvOrienta && TvOrienta.reproductor) TvOrienta.reproductor(true); }catch(e){}
+  /* al elegir canal: modo inmersivo propio + horizontal (sin Fullscreen API:
+     así el botón de líneas puede volver al mosaico) */
+  player.classList.add("inmersivo");
+  mostrarVolver();
+  try{ if(window.TvOrienta && TvOrienta.completa) TvOrienta.completa(); }catch(e){}
+  msg.hidden=true;
+  document.body.style.overflow="hidden";
+  play(c);
+  $("#btnClose").focus();
+}
+function closePlayer(){
+  if(player.hidden) return;
+  cerrando=true;
+  player.classList.remove("inmersivo");
+  clearTimeout(tVolver); $("#btnVolver").classList.remove("visible");
+  try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{}); }catch(e){}
+  try{ if(window.TvOrienta && TvOrienta.normal) TvOrienta.normal(); }catch(e){}
+  try{ if(window.TvOrienta && TvOrienta.reproductor) TvOrienta.reproductor(false); }catch(e){}
+  player.hidden=true;
+  document.body.style.overflow="";
+  stop();
+  $("#btnRetry").hidden=true;
+  const el=grid.children[st.sel]; if(el) el.focus();
+  window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0;
+  setTimeout(()=>{ window.scrollTo(0,0); },350);
+  setTimeout(()=>{ cerrando=false; },600);
+}
+function stop(){
+  if(hls){ try{hls.destroy();}catch(e){} hls=null; }
+  try{ video.pause(); }catch(e){}
+  video.removeAttribute("src"); video.load();
+}
+const MAX_BPS=1500000;
+/* deja solo niveles <= 1.5 Mbps: hls.js no baja de autoLevelCapping */
+function topeBitrate(h, levels){
+  const lv=(levels||h.levels||[]).map((l,i)=>({i, bps:(l&&l.bitrate)||0}));
+  const con=lv.filter(x=>x.bps>0);
+  if(!con.length){ h.autoLevelCapping=-1; return -1; }
+  const ok=con.filter(x=>x.bps<=MAX_BPS).map(x=>x.i);
+  h.autoLevelCapping = ok.length ? Math.max.apply(null,ok) : Math.min.apply(null,con.map(x=>x.i));
+  return h.autoLevelCapping;
+}
+function pintarCalidad(L){
+  const pq=$("#pq");
+  const alto=L.height?L.height+"p":"SD";
+  const mbps=L.bitrate?(L.bitrate/1e6).toFixed(1)+" Mbps":"";
+  pq.textContent=alto+(mbps?" · "+mbps:"");
+  pq.hidden=false;
+}
+/* fuentes del canal: la principal + respaldos (alts) */
+function fuentes(c){ return [c.stream].concat(Array.isArray(c.alts)?c.alts:[]); }
+function play(c, intento){
+  stop();
+  intento = intento||0;
+  const lista=fuentes(c);
+  const url=lista[Math.min(intento,lista.length-1)];
+  setMsg("Cargando señal…","Conectando con "+c.name+(intento?" (respaldo "+intento+")":"")+".",true,false);
+  const nativo = video.canPlayType("application/vnd.apple.mpegurl");
+  if(window.Hls && Hls.isSupported()){
+    hls=new Hls({
+      lowLatencyMode:false, enableWorker:true, capLevelToPlayerSize:false,
+      /* red lenta: tope 1.5 Mbps (480p) + colchón de 8-12 s */
+      maxBufferLength:8, maxMaxBufferLength:12, backBufferLength:30,
+      maxBufferSize:24*1000*1000, abrEwmaDefaultEstimate:1200000,
+      maxStarvationDelay:4, maxLoadingDelay:4, startLevel:-1
+    });
+    hls.loadSource(url); hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED,(_,data)=>{
+      topeBitrate(hls, data && data.levels);
+      msg.hidden=true; video.play().catch(()=>{});
+    });
+    hls.on(Hls.Events.LEVEL_SWITCHED,(_,data)=>{
+      const L=hls.levels && hls.levels[data.level];
+      if(L) pintarCalidad(L);
+    });
+    hls.on(Hls.Events.ERROR,(_,d)=>{
+      if(!d.fatal) return;
+      try{ hls.destroy(); }catch(e){} hls=null;
+      if(intento+1 < lista.length){ play(c, intento+1); return; }  // prueba el respaldo
+      if(d.type===Hls.ErrorTypes.NETWORK_ERROR){ setMsg("Señal no disponible","No se pudo abrir "+c.name+" desde este equipo o red.",false,true); }
+      else if(d.type===Hls.ErrorTypes.MEDIA_ERROR){ setMsg("Error de reproducción","Formato no soportado por este navegador.",false,true); }
+      else setMsg("Señal no disponible","El canal no responde en este momento.",false,true);
+    });
+  } else if(nativo){
+    video.src=url;
+    video.addEventListener("loadeddata",()=>{ msg.hidden=true; },{once:true});
+    video.addEventListener("error",()=>setMsg("Señal no disponible","Este navegador no pudo reproducir el canal.",false,true),{once:true});
+  } else {
+    setMsg("Reproductor no disponible","Tu navegador no soporta HLS.",false,true);
+  }
+}
+$("#btnClose").addEventListener("click",closePlayer);
+
+$("#btnRetry").addEventListener("click",()=>{ if(actual) play(actual); });
+$("#btnVolver").addEventListener("click",closePlayer);
+let tVolver=null;
+function mostrarVolver(){
+  const b=$("#btnVolver"); if(!b) return;
+  b.classList.add("visible"); clearTimeout(tVolver);
+  tVolver=setTimeout(()=>b.classList.remove("visible"),3000);
+}
+document.addEventListener("pointerdown",()=>{
+  if(!player.hidden && player.classList.contains("inmersivo")) mostrarVolver();
+},true);
+/* pantalla completa: la dispara el control nativo del <video> (cuadrito inferior derecho) */
+let cerrando=false;
+
+function alCambiarPantallaCompleta(){
+  const fs=document.fullscreenElement || document.webkitFullscreenElement;
+  if(fs){
+    try{ if(window.TvOrienta && TvOrienta.completa) TvOrienta.completa(); }catch(e){}
+    setTimeout(()=>{ window.dispatchEvent(new Event("resize")); window.scrollTo(0,0); },300);
+    return;
+  }
+  /* si sale del fullscreen nativo del video seguimos en modo inmersivo */
+}
+document.addEventListener("fullscreenchange", alCambiarPantallaCompleta);
+document.addEventListener("webkitfullscreenchange", alCambiarPantallaCompleta);
+const vidEl=$("#video");
+vidEl.addEventListener("webkitbeginfullscreen",()=>{ try{ TvOrienta.completa(); }catch(e){} });
+vidEl.addEventListener("webkitendfullscreen",()=>{ try{ TvOrienta.normal(); }catch(e){} });
+/* el botón atrás de Android cierra el reproductor (no la app) */
+window.__back=function(){
+  if(!$("#player").hidden){ closePlayer(); return true; }
+  return false;
+};
+document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement){
+    try{ if(window.TvOrienta && TvOrienta.libre) TvOrienta.libre(); }catch(e){}
+    try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(player.hidden) return;
+  if(e.key==="Escape" || e.key==="Backspace" || e.key==="BrowserBack"){ e.preventDefault(); closePlayer(); }
+});
+video.addEventListener("playing",()=>{ msg.hidden=true; });
+
+/* ---------- pantalla encendida (PWA / navegador) ---------- */
+let wakeLock=null;
+async function pedirWakeLock(){
+  if(!navigator.wakeLock || document.visibilityState!=="visible") return;
+  try{ wakeLock=await navigator.wakeLock.request("screen"); }catch(e){}
+  if(wakeLock) wakeLock.addEventListener("release",()=>{ wakeLock=null; },{once:true});
+}
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pedirWakeLock(); });
+pedirWakeLock();
+
+/* ---------- arranque ---------- */
+render();
+/* enlace directo: #canal=once */
+(function(){
+  const m=location.hash.match(/#canal=([\w-]+)/i);
+  const c=m && CHANNELS.find(x=>x.id===m[1].toLowerCase());
+  if(c) openPlayer(c);
+})();
+/* en el APK los archivos son locales: sin SW (evita servir una versión vieja cacheada) */
+const esNativo = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+if(!esNativo && "serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+window.__temenu = { CHANNELS, visibles, render, st:()=>st, openPlayer, closePlayer, move, play,
+                     topeBitrate, pintarCalidad, MAX_BPS };
+</script>
+</body>
+</html>
