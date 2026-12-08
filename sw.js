@@ -1,5 +1,5 @@
 /* TeMeNu-TV — service worker cache-first para la app; la telemetría HLS va a la red */
-const CACHE = "temenu-tv-v3";
+const CACHE = "temenu-tv-v4";
 const SHELL = [
   "./",
   "index.html",

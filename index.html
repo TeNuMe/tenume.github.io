@@ -236,6 +236,7 @@ video:fullscreen{object-fit:contain; background:#000; width:100%; height:100%}
 
 <script src="vendor/hls.light.min.js"></script>
 <script>
+var esNativo = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 /* ============================================================
    TeNuMe-TV — mosaico de TV abierta mexicana (datos curados)
    ============================================================ */
@@ -244,25 +245,23 @@ const CHANNELS = [
   {id:"aztecauno", name:"Azteca Uno",   num:"1.1",  cat:"Nacionales", logo:"logos/aztecauno.png",  stream:"https://azt-oo.otteravision.com/out/v1/da53d7d388be437e92bf8f464018eb48/index.m3u8"},
   {id:"canal5",    name:"Canal 5",      num:"5.1",  cat:"Nacionales", logo:"logos/canal5.png",     stream:"https://video0.rogohosting.com:19360/tvcozumel/tvcozumel.m3u8",
    alts:["http://45.189.151.7:8000/play/a05s","http://45.181.87.106/CANAL5HD/index.m3u8"], plate:true},
-  {id:"azteca7",   name:"Azteca 7",     num:"7.1",  cat:"Nacionales", logo:"logos/azteca7.png",    stream:"http://187.245.231.226:8000/play/a0uz/index.m3u8"},
+  {id:"azteca7",   name:"Azteca 7",     num:"7.1",  cat:"Nacionales", logo:"logos/azteca7.png",    stream:"http://187.245.231.226:8000/play/a0uz/index.m3u8", soloApp:true},
   {id:"imagen",    name:"Imagen TV",    num:"3.1",  cat:"Nacionales", logo:"logos/imagen.png",     stream:"https://igd-it-runtime.otteravision.com/igd/it/it.m3u8"},
   {id:"once",      name:"Canal Once",   num:"11.1", cat:"Nacionales", logo:"logos/once.png",       stream:"https://vivo.canaloncelive.tv/securepkgr3/oncemexico/playlist.m3u8", plate:true},
   {id:"canal22",   name:"Canal 22",     num:"22.1", cat:"Nacionales", logo:"logos/canal22.png",    stream:"https://5fc584f3f19c9.streamlock.net/canal22/smil:canal22.smil/playlist.m3u8", plate:true},
   {id:"mexiquense",name:"Mexiquense TV",num:"34.1", cat:"Nacionales", logo:"logos/mexiquense.png", stream:"https://5e50264bd6766.streamlock.net/mexiquense/videomexiquense/playlist.m3u8", plate:true},
   {id:"canal44",   name:"Canal 44",     num:"44.1", cat:"Nacionales", logo:"logos/canal44.png",    stream:"https://5e50264bd6766.streamlock.net/canal442/videocanal442/playlist.m3u8", plate:true},
   {id:"adn40",     name:"ADN 40",       num:"40.1", cat:"Noticias",   logo:"logos/adn40.png",      stream:"https://mdstrm.com/live-stream-playlist/60b578b060947317de7b57ac.m3u8", plate:true},
-  {id:"milenio",   name:"Milenio",      num:"6.1",  cat:"Noticias",   logo:"logos/milenio.png",    stream:"https://mdstrm.com/live-stream-playlist/610178c7db32a4112d994650.m3u8"},
-  {id:"fox",       name:"FOX Sports",   num:"58.1", cat:"Deportes",   logo:"logos/fox.png",        stream:"http://186.33.57.100:8000/play/a1t9/index.m3u8"},
+  {id:"fox",       name:"FOX Sports",   num:"58.1", cat:"Deportes",   logo:"logos/fox.png",        stream:"http://186.33.57.100:8000/play/a1t9/index.m3u8", soloApp:true},
   {id:"itv",       name:"ITV Deportes", num:"7.2",  cat:"Deportes",   logo:"logos/itv.png",        stream:"https://thm-it-roku.otteravision.com/thm/it/it.m3u8", plate:true},
   {id:"chavo",     name:"El Chavo TV",  num:"14.1", cat:"Infantiles", logo:"logos/chavo.png",      stream:"https://183.giatvcdn.com/giatvplayout7/giatv-211465/playlist.m3u8"},
   {id:"nickjr",    name:"Nick Jr.",     num:"12.2", cat:"Infantiles", logo:"logos/nickjr.png",     stream:"https://streaming.onnethn.com/NICK_JR/playlist.m3u8"},
   {id:"bitme",     name:"bitMe",        num:"4.2",  cat:"Infantiles", logo:"logos/bitme.png",      stream:"https://cablered.iptvperu.tv:1936/cablered/bitme-srt_new/playlist.m3u8", plate:true},
-  {id:"artflix",     name:"ARTFLIX Cine Clásico",num:"501",cat:"Cine",logo:"logos/artflix.png",stream:"https://amogonetworx-artflix-1-nl.samsung.wurl.tv/playlist.m3u8"},
-  {id:"cine24",      name:"Cine 24/7",num:"502",cat:"Cine",logo:"logos/cine24.png",stream:"https://d1j2u714xk898n.cloudfront.net/scheduler/scheduleMaster/145.m3u8"},
+  {id:"maxcine",    name:"Maxcine",      num:"501",cat:"Cine",logo:"logos/maxcine.png",stream:"https://183.giatvcdn.com/giatvplayout7/giatv-208138/playlist.m3u8"},
+  {id:"megacine",   name:"Mega Cine TV", num:"502",cat:"Cine",logo:"",stream:"https://cnn.hostlagarto.com/megacinetv/playlist.m3u8"},
   {id:"runtime",    name:"Runtime Cine",        num:"503",cat:"Cine",logo:"",                      stream:"https://run-rt-uh-roku.otteravision.com/run/rt_uh/rt_uh.m3u8"},
   {id:"dw",         name:"DW Español",          num:"61.1",cat:"Noticias",logo:"logos/dw.png",      stream:"https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8", plate:true},
-  {id:"euronews",   name:"Euronews Español",    num:"62.1",cat:"Noticias",logo:"logos/euronews.png",stream:"https://cdn-euronews.akamaized.net/live/eds/euronews-es/25053/index.m3u8",
-   alts:["https://dash4.antik.sk/live/test_euronews/playlist.m3u8"], plate:true}
+  {id:"euronews",   name:"Euronews Español",    num:"62.1",cat:"Noticias",logo:"logos/euronews.png",stream:"https://cdn-euronews.akamaized.net/live/eds/euronews-es/25053/index.m3u8", plate:true}
 ];
 const CATS = ["Todos","Nacionales","Noticias","Deportes","Cine","Infantiles"];
 const LS = "temenu_tv_v1";
@@ -286,6 +285,7 @@ const msgTitle = $("#msgTitle"), msgText = $("#msgText"), spin = $("#spin"), btn
 function visibles(){
   const qq = st.q.trim().toLowerCase();
   return CHANNELS.filter(c=>{
+    if(!esNativo && c.soloApp) return false;
     if(st.filtro!=="Todos" && c.cat!==st.filtro) return false;
     if(!qq) return true;
     return (c.name+" "+c.num+" "+c.cat).toLowerCase().includes(qq);
@@ -416,6 +416,10 @@ function openPlayer(c){
      así el botón de líneas puede volver al mosaico) */
   player.classList.add("inmersivo");
   mostrarVolver();
+  /* web: fullscreen del navegador al tocar el canal (en la APK lo hace el modo inmersivo) */
+  if(!esNativo && player.requestFullscreen){
+    player.requestFullscreen().catch(()=>{});
+  }
   try{ if(window.TvOrienta && TvOrienta.completa) TvOrienta.completa(); }catch(e){}
   msg.hidden=true;
   document.body.style.overflow="hidden";
@@ -569,7 +573,7 @@ render();
   if(c) openPlayer(c);
 })();
 /* en el APK los archivos son locales: sin SW (evita servir una versión vieja cacheada) */
-const esNativo = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+esNativo = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 if(!esNativo && "serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
