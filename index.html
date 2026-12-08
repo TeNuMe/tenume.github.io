@@ -112,11 +112,11 @@ main{padding:6px 16px calc(24px + env(safe-area-inset-bottom))}
 .pill{display:inline-flex; align-items:center; gap:6px; background:rgba(229,9,20,.14); color:#FF6B6B; border:1px solid rgba(229,9,20,.45); border-radius:999px; padding:4px 9px; font:700 11px/1 Inter,sans-serif; letter-spacing:.6px}
 .pill i{width:6px; height:6px; border-radius:50%; background:var(--rec); animation:pulse 1.6s infinite}
 .stage{position:relative; background:#000; aspect-ratio:16/9; display:grid; place-items:center}
-.ovbox:fullscreen{position:fixed; inset:0; width:auto; height:auto; max-width:none; border:0; border-radius:0;
-  display:flex; flex-direction:column; background:#000}
-.ovbox:fullscreen .stage{flex:1 1 auto; aspect-ratio:auto; width:100%; min-height:0}
-.ovbox:fullscreen .ovhead,.ovbox:fullscreen .ovfoot{flex:0 0 auto; background:#0E1422}
-.ovbox:-webkit-full-screen{width:100vw; height:100vh; border-radius:0; display:flex; flex-direction:column}
+/* pantalla completa del navegador (versión web) */
+.ov:fullscreen,.ov:-webkit-full-screen{position:fixed; inset:0; width:auto; height:auto; max-width:none;
+  max-height:none; border:0; border-radius:0; padding:0; background:#000}
+.ov:fullscreen .ovbox,.ov:-webkit-full-screen .ovbox{height:100%; max-height:none; border-radius:0}
+.ov:fullscreen .stage,.ov:-webkit-full-screen .stage{flex:1 1 auto; aspect-ratio:auto; min-height:0}
 
 video:fullscreen{object-fit:contain; background:#000; width:100%; height:100%}
 
@@ -428,7 +428,6 @@ function openPlayer(c){
 }
 function closePlayer(){
   if(player.hidden) return;
-  cerrando=true;
   player.classList.remove("inmersivo");
   clearTimeout(tVolver); $("#btnVolver").classList.remove("visible");
   try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{}); }catch(e){}
@@ -441,7 +440,6 @@ function closePlayer(){
   const el=grid.children[st.sel]; if(el) el.focus();
   window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0;
   setTimeout(()=>{ window.scrollTo(0,0); },350);
-  setTimeout(()=>{ cerrando=false; },600);
 }
 function stop(){
   if(hls){ try{hls.destroy();}catch(e){} hls=null; }
@@ -520,34 +518,28 @@ function mostrarVolver(){
 document.addEventListener("pointerdown",()=>{
   if(!player.hidden && player.classList.contains("inmersivo")) mostrarVolver();
 },true);
-/* pantalla completa: la dispara el control nativo del <video> (cuadrito inferior derecho) */
-let cerrando=false;
+/* pantalla completa: la dispara el control nativo del <video> (cuadrito) o el navegador (web) */
+const vidEl=video;
 
 function alCambiarPantallaCompleta(){
   const fs=document.fullscreenElement || document.webkitFullscreenElement;
   if(fs){
     try{ if(window.TvOrienta && TvOrienta.completa) TvOrienta.completa(); }catch(e){}
-    setTimeout(()=>{ window.dispatchEvent(new Event("resize")); window.scrollTo(0,0); },300);
     return;
   }
-  /* si sale del fullscreen nativo del video seguimos en modo inmersivo */
+  try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
 }
-document.addEventListener("fullscreenchange", alCambiarPantallaCompleta);
-document.addEventListener("webkitfullscreenchange", alCambiarPantallaCompleta);
-const vidEl=$("#video");
-vidEl.addEventListener("webkitbeginfullscreen",()=>{ try{ TvOrienta.completa(); }catch(e){} });
-vidEl.addEventListener("webkitendfullscreen",()=>{ try{ TvOrienta.normal(); }catch(e){} });
-/* el botón atrás de Android cierra el reproductor (no la app) */
+document.addEventListener("fullscreenchange",alCambiarPantallaCompleta);
+document.addEventListener("webkitfullscreenchange",alCambiarPantallaCompleta);
+vidEl.addEventListener("webkitbeginfullscreen",()=>{ try{ if(window.TvOrienta&&TvOrienta.completa) TvOrienta.completa(); }catch(e){} });
+vidEl.addEventListener("webkitendfullscreen",()=>{ try{ if(window.TvOrienta&&TvOrienta.normal) TvOrienta.normal(); }catch(e){} });
+
+/* el botón atrás de Android cierra el reproductor, no la app */
 window.__back=function(){
-  if(!$("#player").hidden){ closePlayer(); return true; }
+  if(!player.hidden){ closePlayer(); return true; }
   return false;
 };
-document.addEventListener("fullscreenchange",()=>{
-  if(!document.fullscreenElement){
-    try{ if(window.TvOrienta && TvOrienta.libre) TvOrienta.libre(); }catch(e){}
-    try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
-  }
-});
+
 document.addEventListener("keydown",e=>{
   if(player.hidden) return;
   if(e.key==="Escape" || e.key==="Backspace" || e.key==="BrowserBack"){ e.preventDefault(); closePlayer(); }
