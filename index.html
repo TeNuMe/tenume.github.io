@@ -90,6 +90,43 @@ main{padding:6px 16px calc(24px + env(safe-area-inset-bottom))}
   background:#F5F7FA; border-radius:12px; box-shadow:0 0 0 1px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.3)}
 .card .logo.plate img{width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain}
 .card .mono{font:800 22px/1 Inter,sans-serif; color:#c9d4e8; letter-spacing:-.5px}
+
+/* ---------- modo edición ---------- */
+.iconbtn[aria-pressed="true"]{background:rgba(0,200,83,.16); border-color:rgba(0,200,83,.55); color:#7CFFB2}
+.card-add{border-style:dashed; border-color:#3d4761; background:rgba(20,27,43,.55); color:var(--mut)}
+.card-add .plus{font:300 32px/1 Inter,sans-serif; color:#7CFFB2}
+.card-add .lbl{font:600 11px/1 Inter,sans-serif; letter-spacing:.5px; text-transform:uppercase}
+body.modo-edicion .card .live{display:none}
+.ed-edit,.ed-del{position:absolute; top:6px; width:26px; height:26px; display:none; place-items:center;
+  padding:0; border:0; border-radius:8px; z-index:4; cursor:pointer; line-height:0;
+  background:rgba(4,7,13,.38); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px)}
+.ed-edit{left:6px} .ed-del{right:6px}
+body.modo-edicion .ed-edit,body.modo-edicion .ed-del{display:grid}
+.ed-edit svg,.ed-del svg{width:13px; height:13px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.ed-edit:active,.ed-del:active{transform:scale(.94)}
+.ed-del:active{background:rgba(229,9,20,.6)}
+
+/* ---------- box para agregar / editar canal ---------- */
+#dlgCanal{border:1px solid var(--line); border-radius:16px; background:#121826; color:var(--txt);
+  width:min(430px,92vw); max-height:92vh; overflow:auto; padding:0; box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#dlgCanal::backdrop{background:rgba(4,7,13,.66)}
+#dlgCanal .frm{display:grid; gap:10px; padding:16px}
+#dlgCanal h2{margin:0 0 2px; font-size:16px}
+#dlgCanal label{display:grid; gap:4px; font:600 12px/1.2 Inter,sans-serif; color:var(--mut)}
+#dlgCanal input,#dlgCanal select{background:#0E1422; border:1px solid var(--line); border-radius:10px;
+  color:var(--txt); padding:10px; font:500 14px Inter,sans-serif; width:100%}
+#dlgCanal input[type=file]{padding:7px; font-size:12px}
+#dlgCanal .fila{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+#dlgCanal .prev{display:flex; align-items:center; gap:10px; font-size:12px; color:var(--mut)}
+#dlgCanal .prev .box{width:52px; height:52px; border-radius:12px; background:#F5F7FA; display:grid;
+  place-items:center; overflow:hidden; flex:0 0 auto}
+#dlgCanal .prev img{max-width:100%; max-height:100%; object-fit:contain}
+#dlgCanal .prev .ini{font:800 18px/1 Inter,sans-serif; color:#0B0F19; background:#F5F7FA}
+#dlgCanal .err{color:#FF6B6B; font:600 12px/1.3 Inter,sans-serif; min-height:15px}
+#dlgCanal .acciones{display:flex; gap:8px; justify-content:flex-end; margin-top:2px}
+#dlgCanal .btn{border:1px solid var(--line); background:#141B2B; color:var(--txt); padding:10px 14px;
+  border-radius:10px; font:700 13px Inter,sans-serif; cursor:pointer}
+#dlgCanal .btn.primary{background:var(--acc); border-color:var(--acc); color:#04150a}
 .card .name{
   position:relative; z-index:2; flex:0 0 auto; width:100%; font-weight:700; font-size:13px; line-height:1.15; color:var(--txt);
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
@@ -197,6 +234,9 @@ video:fullscreen{object-fit:contain; background:#000; width:100%; height:100%}
     <button class="iconbtn" id="btnQ" type="button" aria-label="Buscar" title="Buscar (tecla /)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
     </button>
+    <button class="iconbtn" id="btnEdit" type="button" aria-label="Modo edición de canales" aria-pressed="false" title="Editar canales">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m14.5 5.5 4 4"/></svg>
+    </button>
   </div>
   <nav class="filters" id="filters" aria-label="Filtros por categoría"></nav>
 </header>
@@ -235,6 +275,40 @@ video:fullscreen{object-fit:contain; background:#000; width:100%; height:100%}
 </div>
 
 <script src="vendor/hls.light.min.js"></script>
+<dialog id="dlgCanal" aria-labelledby="dlgTitle">
+  <form class="frm" id="frmCanal" novalidate>
+    <h2 id="dlgTitle">Agregar canal</h2>
+    <label>Nombre del canal *
+      <input id="fNombre" maxlength="28" autocomplete="off" required>
+    </label>
+    <div class="fila">
+      <label>Número
+        <input id="fNum" maxlength="8" inputmode="decimal" placeholder="opcional">
+      </label>
+      <label>Categoría
+        <select id="fCat"></select>
+      </label>
+    </div>
+    <label>URL del canal (.m3u8) *
+      <input id="fUrl" type="url" inputmode="url" placeholder="https://…/canal.m3u8" autocomplete="off" required>
+    </label>
+    <div class="fila">
+      <label>Logo PNG
+        <input id="fLogo" type="file" accept="image/png,image/jpeg">
+      </label>
+      <label>o URL del logo
+        <input id="fLogoUrl" type="url" inputmode="url" placeholder="https://…/logo.png" autocomplete="off">
+      </label>
+    </div>
+    <div class="prev"><span class="box" id="fPrev"></span><span id="fPrevTxt">Sin logo: se usan las 3 primeras letras</span></div>
+    <div class="err" id="fErr" role="alert"></div>
+    <div class="acciones">
+      <button type="button" class="btn" id="fCancel">Cancelar</button>
+      <button type="submit" class="btn primary" id="fSave">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 var esNativo = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 /* ============================================================
@@ -269,11 +343,34 @@ const COLS = 4;
 
 let st = loadState();
 function loadState(){
-  try{ const r=JSON.parse(localStorage.getItem(LS))||{}; return {
-    filtro: CATS.includes(r.filtro)?r.filtro:"Todos", q: typeof r.q==="string"?r.q:"", sel:0
-  };}catch(e){ return {filtro:"Todos", q:"", sel:0}; }
+  try{
+    const r = JSON.parse(localStorage.getItem(LS)) || {};
+    return {
+      filtro: CATS.includes(r.filtro)?r.filtro:"Todos",
+      q: typeof r.q==="string"?r.q:"",
+      sel: 0,
+      custom:   Array.isArray(r.custom)?r.custom:[],
+      borrados: Array.isArray(r.borrados)?r.borrados:[],
+      cambios:  (r.cambios && typeof r.cambios==="object")?r.cambios:{}
+    };
+  }catch(e){ return {filtro:"Todos", q:"", sel:0, custom:[], borrados:[], cambios:{}}; }
 }
-function save(){ try{ localStorage.setItem(LS, JSON.stringify({filtro:st.filtro,q:st.q})); }catch(e){} }
+function save(){
+  try{
+    localStorage.setItem(LS, JSON.stringify({
+      filtro:st.filtro, q:st.q, custom:st.custom, borrados:st.borrados, cambios:st.cambios
+    }));
+  }catch(e){ return false; }
+  return true;
+}
+
+/* lista efectiva: base con cambios aplicados + canales propios, sin los borrados */
+function listaCanales(){
+  const base = CHANNELS
+    .filter(c => !st.borrados.includes(c.id))
+    .map(c => st.cambios[c.id] ? Object.assign({}, c, st.cambios[c.id], {id:c.id}) : c);
+  return base.concat(st.custom.map(c => Object.assign({}, c, {propio:true})));
+}
 
 const $ = (s)=>document.querySelector(s);
 const grid = $("#grid"), empty = $("#empty"), filters = $("#filters");
@@ -284,7 +381,7 @@ const msgTitle = $("#msgTitle"), msgText = $("#msgText"), spin = $("#spin"), btn
 /* ---------- datos visibles ---------- */
 function visibles(){
   const qq = st.q.trim().toLowerCase();
-  return CHANNELS.filter(c=>{
+  return listaCanales().filter(c=>{
     if(!esNativo && c.soloApp) return false;
     if(st.filtro!=="Todos" && c.cat!==st.filtro) return false;
     if(!qq) return true;
@@ -318,7 +415,7 @@ function cardEl(c, i, list){
   const num=document.createElement("span"); num.className="num"; num.textContent=c.num;
   const live=document.createElement("span"); live.className="live"; live.title="En vivo";
   const box=document.createElement("div"); box.className="logo"+(c.plate?" plate":(c.glow?" glow":""));
-  const mono=()=>box.replaceChildren(Object.assign(document.createElement("span"),{className:"mono",textContent:c.name.slice(0,2).toUpperCase()}));
+  const mono=()=>box.replaceChildren(Object.assign(document.createElement("span"),{className:"mono",textContent:c.name.slice(0,3).toUpperCase()}));
   if(c.logo){
     const img=document.createElement("img");
     img.src=c.logo; img.alt=""; img.loading="lazy"; img.decoding="async";
@@ -330,7 +427,20 @@ function cardEl(c, i, list){
   const sub=document.createElement("span"); sub.className="sub"; sub.textContent=c.cat;
 
   el.append(num,live,box,name,sub);
-  el.addEventListener("click",()=>{ st.sel=i; openPlayer(c); });
+  if(modoEdicion()){
+    const ed=document.createElement("span");
+    ed.className="ed-edit"; ed.setAttribute("role","button"); ed.tabIndex=-1;
+    ed.title="Editar canal"; ed.setAttribute("aria-label","Editar "+c.name);
+    ed.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m14.5 5.5 4 4"/></svg>';
+    ed.addEventListener("click",e=>{ e.stopPropagation(); abrirBox(c); });
+    const del=document.createElement("span");
+    del.className="ed-del"; del.setAttribute("role","button"); del.tabIndex=-1;
+    del.title="Eliminar canal"; del.setAttribute("aria-label","Eliminar "+c.name);
+    del.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    del.addEventListener("click",e=>{ e.stopPropagation(); borrarCanal(c); });
+    el.append(ed,del);
+  }
+  el.addEventListener("click",()=>{ st.sel=i; if(modoEdicion()) abrirBox(c); else openPlayer(c); });
   el.addEventListener("focus",()=>{ st.sel=i; });
   el.addEventListener("mouseenter",()=>{ st.sel=i; marcarSel(); });
   return el;
@@ -347,15 +457,142 @@ function render(){
   const list=visibles();
   if(st.sel>=list.length) st.sel=Math.max(0,list.length-1);
   grid.replaceChildren();
+  if(modoEdicion()) grid.append(tileAgregar());
   list.forEach((c,i)=>grid.append(cardEl(c,i,list)));
   countEl.textContent=String(list.length);
   scopeEl.textContent = st.filtro + (st.q.trim()?` · “${st.q.trim()}”`:"");
   empty.hidden = list.length>0;
   renderFilters();
-  if(list.length && document.activeElement && document.activeElement.classList.contains("card")){
-    grid.children[st.sel].focus({preventScroll:true});
+  const activo=document.activeElement;
+  if(list.length && activo && activo.classList && activo.classList.contains("card")){
+    const el=grid.querySelector('.card[data-id="'+CSS.escape(list[st.sel].id)+'"]');
+    if(el) el.focus({preventScroll:true});
   }
 }
+
+/* ---------- modo edición de canales ---------- */
+function modoEdicion(){ return document.body.classList.contains("modo-edicion"); }
+function alternarEdicion(activar){
+  const on = typeof activar==="boolean" ? activar : !modoEdicion();
+  document.body.classList.toggle("modo-edicion", on);
+  const b=$("#btnEdit"); if(b) b.setAttribute("aria-pressed", on?"true":"false");
+  st.sel=0; render();
+}
+function tileAgregar(){
+  const el=document.createElement("button");
+  el.type="button"; el.className="card card-add"; el.setAttribute("aria-label","Agregar canal");
+  el.innerHTML='<span class="plus" aria-hidden="true">+</span><span class="lbl">Agregar</span>';
+  el.addEventListener("click",()=>abrirBox(null));
+  return el;
+}
+function borrarCanal(c){
+  const ok=window.confirm("¿Eliminar “"+c.name+"” de este dispositivo?");
+  if(!ok) return;
+  if(c.propio) st.custom = st.custom.filter(x=>x.id!==c.id);
+  else if(!st.borrados.includes(c.id)) st.borrados.push(c.id);
+  save(); render();
+}
+
+/* ---------- box de canal (agregar / editar) ---------- */
+const dlg=$("#dlgCanal"), frm=$("#frmCanal"), dlgTitle=$("#dlgTitle");
+const fNombre=$("#fNombre"), fNum=$("#fNum"), fCat=$("#fCat"), fUrl=$("#fUrl");
+const fLogo=$("#fLogo"), fLogoUrl=$("#fLogoUrl"), fPrev=$("#fPrev"), fPrevTxt=$("#fPrevTxt"), fErr=$("#fErr");
+let editando=null, logoData="";
+
+CATS.filter(c=>c!=="Todos").forEach(c=>fCat.add(new Option(c,c)));
+
+function iniciales(nombre){ return (nombre||"").trim().slice(0,3).toUpperCase() || "CAN"; }
+function pintarPrev(){
+  fPrev.replaceChildren();
+  const src = logoData || fLogoUrl.value.trim();
+  const ini = ()=>fPrev.replaceChildren(Object.assign(document.createElement("span"),{className:"ini",textContent:iniciales(fNombre.value)}));
+  if(src){
+    const img=document.createElement("img"); img.src=src; img.alt="";
+    img.addEventListener("error",ini);
+    fPrev.append(img); fPrevTxt.textContent="Vista previa del logo";
+  }else{ ini(); fPrevTxt.textContent="Sin logo: se usan las 3 primeras letras"; }
+}
+function abrirBox(c){
+  editando = c ? c.id : null;
+  logoData = (c && c.logo && c.logo.startsWith("data:")) ? c.logo : "";
+  dlgTitle.textContent = c ? "Editar canal" : "Agregar canal";
+  fNombre.value = c ? c.name : "";
+  fNum.value    = c ? (c.num || "") : "";
+  fCat.value    = (c && CATS.includes(c.cat) && c.cat!=="Todos") ? c.cat : "Nacionales";
+  fUrl.value    = c ? c.stream : "";
+  fLogoUrl.value= (c && c.logo && !c.logo.startsWith("data:")) ? c.logo : "";
+  fLogo.value=""; fErr.textContent="";
+  pintarPrev();
+  dlg.showModal();
+  setTimeout(()=>fNombre.focus(),50);
+}
+function leerLogo(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onerror=()=>rej(new Error("No se pudo leer el archivo"));
+    fr.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>rej(new Error("El archivo no es una imagen válida"));
+      img.onload=()=>{
+        const k=Math.min(1,256/Math.max(img.width,img.height));
+        const cv=document.createElement("canvas");
+        cv.width=Math.max(1,Math.round(img.width*k));
+        cv.height=Math.max(1,Math.round(img.height*k));
+        cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+        res(cv.toDataURL("image/png"));
+      };
+      img.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function idUnico(nombre){
+  const base=(nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "canal").slice(0,18);
+  const usados=new Set(listaCanales().map(c=>c.id));
+  let id=base, n=2;
+  while(usados.has(id)) id=base+(n++);
+  return id;
+}
+fNombre.addEventListener("input",pintarPrev);
+fLogoUrl.addEventListener("input",()=>{ logoData=""; pintarPrev(); });
+fLogo.addEventListener("change",async()=>{
+  const f=fLogo.files && fLogo.files[0];
+  if(!f) return;
+  try{
+    const data=await leerLogo(f);
+    if(data.length>300000){ fErr.textContent="Logo muy grande: usa un PNG menor a ~200 KB"; return; }
+    logoData=data; fLogoUrl.value=""; fErr.textContent=""; pintarPrev();
+  }catch(e){ fErr.textContent=e.message; }
+});
+$("#fCancel").addEventListener("click",()=>dlg.close());
+dlg.addEventListener("close",()=>{ editando=null; logoData=""; });
+frm.addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const nombre=fNombre.value.trim();
+  const url=fUrl.value.trim();
+  if(nombre.length<2){ fErr.textContent="Escribe el nombre del canal"; fNombre.focus(); return; }
+  if(!/^https?:\/\/.+/i.test(url)){ fErr.textContent="La URL debe empezar con http:// o https://"; fUrl.focus(); return; }
+  if(!esNativo && /^http:\/\//i.test(url)){
+    fErr.textContent="En el navegador solo funcionan canales https; el APK sí acepta http"; return;
+  }
+  const datos={
+    name: nombre,
+    num: fNum.value.trim() || "—",
+    cat: (CATS.includes(fCat.value) && fCat.value!=="Todos") ? fCat.value : "Nacionales",
+    stream: url,
+    logo: logoData || fLogoUrl.value.trim() || ""
+  };
+  if(editando){
+    if(st.custom.some(c=>c.id===editando)) st.custom=st.custom.map(c=> c.id===editando ? Object.assign({},c,datos) : c);
+    else st.cambios[editando]=Object.assign({}, st.cambios[editando]||{}, datos);
+  }else{
+    st.custom.push(Object.assign({id:idUnico(nombre)},datos));
+  }
+  if(!save()){ fErr.textContent="Sin espacio en el dispositivo para guardar"; return; }
+  dlg.close(); render();
+});
+$("#btnEdit").addEventListener("click",()=>alternarEdicion());
 
 /* ---------- navegación (teclado / control remoto) ---------- */
 function move(dCols, dRows){
@@ -375,6 +612,11 @@ function move(dCols, dRows){
   if(grid.children[st.sel].scrollIntoView) grid.children[st.sel].scrollIntoView({block:"nearest"});
 }
 document.addEventListener("keydown",e=>{
+  /* en modo edición el teclado no navega el mosaico: Escape sale del modo */
+  if(modoEdicion() && player.hidden){
+    if(e.key==="Escape"){ e.preventDefault(); alternarEdicion(false); }
+    return;
+  }
   if(!player.hidden) return;
   const tag=(e.target.tagName||"").toLowerCase();
   if(tag==="input"){ if(e.key==="Escape"){ q.blur(); q.classList.remove("open"); } return; }
@@ -572,5 +814,6 @@ if(!esNativo && "serviceWorker" in navigator && location.protocol.startsWith("ht
 window.__temenu = { CHANNELS, visibles, render, st:()=>st, openPlayer, closePlayer, move, play,
                      topeBitrate, pintarCalidad, MAX_BPS };
 </script>
+
 </body>
 </html>
