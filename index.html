@@ -220,6 +220,15 @@ video:fullscreen{object-fit:contain; background:#000; width:100%; height:100%}
   .card .num{font-size:10px; top:7px; left:8px}
   .card .live{top:9px; right:9px; width:7px; height:7px}
 }
+/* ---------- bajo consumo (datos + batería) ---------- */
+.iconbtn[aria-pressed="true"]{background:rgba(0,200,83,.14); border-color:rgba(0,200,83,.55); color:#8CFFBC}
+body.eco{background:var(--bg)}
+body.eco header{background:#0E1422; backdrop-filter:none; -webkit-backdrop-filter:none}
+body.eco .ov{background:rgba(4,7,13,.97); backdrop-filter:none; -webkit-backdrop-filter:none}
+body.eco *,body.eco *::before,body.eco *::after{
+  animation:none!important; transition:none!important; box-shadow:none!important; will-change:auto!important;
+}
+body.eco .spin{border-top-color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
 </style>
 </head>
@@ -234,8 +243,14 @@ video:fullscreen{object-fit:contain; background:#000; width:100%; height:100%}
     <button class="iconbtn" id="btnQ" type="button" aria-label="Buscar" title="Buscar (tecla /)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
     </button>
+    <button class="iconbtn" id="btnAdd" type="button" aria-label="Agregar canal" title="Agregar canal (.m3u8)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
     <button class="iconbtn" id="btnEdit" type="button" aria-label="Modo edición de canales" aria-pressed="false" title="Editar canales">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m14.5 5.5 4 4"/></svg>
+    </button>
+    <button class="iconbtn" id="btnEco" type="button" aria-label="Modo bajo consumo" aria-pressed="false" title="Bajo consumo: menos datos y batería">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-9 0-14 4-14 10a6 6 0 0 0 6 6c6 0 8-6 8-16z"/><path d="M4 20c2-6 6-9 12-11"/></svg>
     </button>
   </div>
   <nav class="filters" id="filters" aria-label="Filtros por categoría"></nav>
@@ -349,16 +364,17 @@ function loadState(){
       filtro: CATS.includes(r.filtro)?r.filtro:"Todos",
       q: typeof r.q==="string"?r.q:"",
       sel: 0,
+      eco: r.eco===true,
       custom:   Array.isArray(r.custom)?r.custom:[],
       borrados: Array.isArray(r.borrados)?r.borrados:[],
       cambios:  (r.cambios && typeof r.cambios==="object")?r.cambios:{}
     };
-  }catch(e){ return {filtro:"Todos", q:"", sel:0, custom:[], borrados:[], cambios:{}}; }
+  }catch(e){ return {filtro:"Todos", q:"", sel:0, eco:false, custom:[], borrados:[], cambios:{}}; }
 }
 function save(){
   try{
     localStorage.setItem(LS, JSON.stringify({
-      filtro:st.filtro, q:st.q, custom:st.custom, borrados:st.borrados, cambios:st.cambios
+      filtro:st.filtro, q:st.q, eco:st.eco, custom:st.custom, borrados:st.borrados, cambios:st.cambios
     }));
   }catch(e){ return false; }
   return true;
@@ -590,9 +606,44 @@ frm.addEventListener("submit",ev=>{
     st.custom.push(Object.assign({id:idUnico(nombre)},datos));
   }
   if(!save()){ fErr.textContent="Sin espacio en el dispositivo para guardar"; return; }
+  /* canal nuevo: se muestra siempre (quita filtro/búsqueda que lo ocultarían) */
+  if(!editando){ st.filtro="Todos"; st.q=""; q.value=""; q.classList.remove("open"); }
   dlg.close(); render();
 });
 $("#btnEdit").addEventListener("click",()=>alternarEdicion());
+$("#btnAdd").addEventListener("click",()=>abrirBox(null));
+
+/* ---------- bajo consumo: menos datos y menos batería ---------- */
+function ecoOn(){ return st.eco===true; }
+function aplicarEco(){
+  document.body.classList.toggle("eco", ecoOn());
+  const b=$("#btnEco"); if(b) b.setAttribute("aria-pressed", ecoOn()?"true":"false");
+}
+function alternarEco(){
+  st.eco=!ecoOn(); save(); aplicarEco();
+  /* reabre la señal con el perfil nuevo (tope 1 Mbps fijo / buffer corto) */
+  if(actual && !player.hidden) play(actual);
+  else if(document.activeElement && document.activeElement.classList.contains("card")){
+    document.activeElement.focus({preventScroll:true});
+  }
+}
+$("#btnEco").addEventListener("click",alternarEco);
+/* en segundo plano no se descarga nada: se corta el flujo y se reanuda al volver */
+let reanudar=false;
+function pausarSegundoPlano(){
+  if(!ecoOn() || player.hidden || !actual) return;
+  reanudar=true; stop();
+  setMsg("En pausa por bajo consumo","El canal se reanuda al volver a esta pestaña.",false,false);
+}
+function reanudarPrimerPlano(){
+  if(!reanudar) return;
+  reanudar=false;
+  if(!player.hidden && actual) play(actual);
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden) pausarSegundoPlano(); else reanudarPrimerPlano();
+});
+window.addEventListener("pagehide",pausarSegundoPlano);
 
 /* ---------- navegación (teclado / control remoto) ---------- */
 function move(dCols, dRows){
@@ -677,6 +728,7 @@ function closePlayer(){
   try{ if(window.TvOrienta && TvOrienta.reproductor) TvOrienta.reproductor(false); }catch(e){}
   player.hidden=true;
   document.body.style.overflow="";
+  reanudar=false;
   stop();
   $("#btnRetry").hidden=true;
   const el=grid.children[st.sel]; if(el) el.focus();
@@ -688,13 +740,14 @@ function stop(){
   try{ video.pause(); }catch(e){}
   video.removeAttribute("src"); video.load();
 }
-const MAX_BPS=1500000;
-/* deja solo niveles <= 1.5 Mbps: hls.js no baja de autoLevelCapping */
+const MAX_BPS=1500000, MAX_BPS_ECO=1000000;
+/* deja solo niveles <= 1.5 Mbps (1 Mbps en bajo consumo): hls.js no baja de autoLevelCapping */
 function topeBitrate(h, levels){
+  const max=ecoOn()?MAX_BPS_ECO:MAX_BPS;
   const lv=(levels||h.levels||[]).map((l,i)=>({i, bps:(l&&l.bitrate)||0}));
   const con=lv.filter(x=>x.bps>0);
   if(!con.length){ h.autoLevelCapping=-1; return -1; }
-  const ok=con.filter(x=>x.bps<=MAX_BPS).map(x=>x.i);
+  const ok=con.filter(x=>x.bps<=max).map(x=>x.i);
   h.autoLevelCapping = ok.length ? Math.max.apply(null,ok) : Math.min.apply(null,con.map(x=>x.i));
   return h.autoLevelCapping;
 }
@@ -715,16 +768,19 @@ function play(c, intento){
   setMsg("Cargando señal…","Conectando con "+c.name+(intento?" (respaldo "+intento+")":"")+".",true,false);
   const nativo = video.canPlayType("application/vnd.apple.mpegurl");
   if(window.Hls && Hls.isSupported()){
+    const eco=ecoOn();
     hls=new Hls({
-      lowLatencyMode:false, enableWorker:true, capLevelToPlayerSize:false,
-      /* red lenta: tope 1.5 Mbps (480p) + colchón de 8-12 s */
-      maxBufferLength:8, maxMaxBufferLength:12, backBufferLength:30,
-      maxBufferSize:24*1000*1000, abrEwmaDefaultEstimate:1200000,
+      lowLatencyMode:false, enableWorker:true, capLevelToPlayerSize:eco,
+      /* red lenta: tope 1.5 Mbps (480p) + colchón de 8-12 s; en bajo consumo 1 Mbps y buffer corto */
+      maxBufferLength:eco?6:8, maxMaxBufferLength:eco?8:12, backBufferLength:eco?10:30,
+      maxBufferSize:(eco?12:24)*1000*1000, abrEwmaDefaultEstimate:eco?800000:1200000,
       maxStarvationDelay:4, maxLoadingDelay:4, startLevel:-1
     });
     hls.loadSource(url); hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED,(_,data)=>{
       topeBitrate(hls, data && data.levels);
+      /* bajo consumo: calidad fija en el tope (sin subidas de bitrate) */
+      if(eco && hls.autoLevelCapping>=0) hls.currentLevel=hls.autoLevelCapping;
       msg.hidden=true; video.play().catch(()=>{});
     });
     hls.on(Hls.Events.LEVEL_SWITCHED,(_,data)=>{
@@ -799,6 +855,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 pedirWakeLock();
 
 /* ---------- arranque ---------- */
+aplicarEco();
 render();
 /* enlace directo: #canal=once */
 (function(){
@@ -812,7 +869,7 @@ if(!esNativo && "serviceWorker" in navigator && location.protocol.startsWith("ht
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 window.__temenu = { CHANNELS, visibles, render, st:()=>st, openPlayer, closePlayer, move, play,
-                     topeBitrate, pintarCalidad, MAX_BPS };
+                     topeBitrate, pintarCalidad, MAX_BPS, MAX_BPS_ECO, ecoOn, alternarEco, aplicarEco };
 </script>
 
 </body>
